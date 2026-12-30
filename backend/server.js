@@ -1,3 +1,10 @@
+const dns = require('dns');
+
+dns.setServers([
+  '1.1.1.1',
+  '8.8.8.8'
+]);
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -11,6 +18,27 @@ dotenv.config();
 
 
 const app = express();
+
+// Global CORS configuration
+// Handles browser preflight requests for every API route.
+app.use(cors({
+  origin: true,
+  methods: [
+    'GET',
+    'HEAD',
+    'POST',
+    'PUT',
+    'PATCH',
+    'DELETE',
+    'OPTIONS'
+  ],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'x-admin-pin'
+  ],
+  optionsSuccessStatus: 204
+}));
 
 // Security and utility middleware
 app.use(helmet({
@@ -61,6 +89,7 @@ app.use('/api/contact', require('./routes/contactRoutes'));
 app.use('/api/menu', require('./routes/menuRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
 app.use('/api/catering', require('./routes/cateringRoutes'));
+app.use('/api/menu-visibility',require('./routes/menuVisibilityRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/uploads', require('./routes/uploadRoutes'));
 app.use('/api/daily-specials', require('./routes/dailySpecialsRoutes'));

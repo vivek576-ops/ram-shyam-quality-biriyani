@@ -45,6 +45,13 @@ const DailyCurryManagerModal = ({ isOpen, onClose, dailyCurries, onCurriesUpdate
   const [cateringError, setCateringError] = useState('');
   const [updatingCateringId, setUpdatingCateringId] = useState('');
   const [deletingCateringId, setDeletingCateringId] = useState('');
+  const [fixedMenuVisibility, setFixedMenuVisibility] = useState({
+  sambar: true,
+  dal: true,
+  defaultBrinjal: true
+});
+
+const [updatingFixedMenuItem, setUpdatingFixedMenuItem] = useState('');
 
   if (!isOpen) return null;
 
@@ -84,6 +91,87 @@ const DailyCurryManagerModal = ({ isOpen, onClose, dailyCurries, onCurriesUpdate
       setCateringLoading(false);
     }
   };
+  const fetchFixedMenuVisibility = async () => {
+  try {
+    const res = await fetch(
+      `${APP_CONFIG.apiBaseUrl}/api/menu-visibility`
+    );
+
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      return;
+    }
+
+    setFixedMenuVisibility({
+      sambar: data.data?.sambar !== false,
+      dal: data.data?.dal !== false,
+      defaultBrinjal: data.data?.defaultBrinjal !== false
+    });
+  } catch (error) {
+    console.error(
+      'Fixed menu visibility fetch error:',
+      error
+    );
+  }
+};
+  const handleFixedMenuVisibilityChange = async (
+  item,
+  visible
+) => {
+  setUpdatingFixedMenuItem(item);
+  setStatusMessage('');
+
+  try {
+    const res = await fetch(
+      `${APP_CONFIG.apiBaseUrl}/api/menu-visibility`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-pin': pin
+        },
+        body: JSON.stringify({
+          item,
+          visible
+        })
+      }
+    );
+
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      setStatusMessage(
+        data.message ||
+          'Unable to update menu visibility.'
+      );
+      return;
+    }
+
+    setFixedMenuVisibility({
+      sambar: data.data?.sambar !== false,
+      dal: data.data?.dal !== false,
+      defaultBrinjal:
+        data.data?.defaultBrinjal !== false
+    });
+
+    setStatusMessage(
+      data.message ||
+        'Menu visibility updated successfully.'
+    );
+  } catch (error) {
+    console.error(
+      'Fixed menu visibility update error:',
+      error
+    );
+
+    setStatusMessage(
+      'Unable to update menu visibility. Please check the server.'
+    );
+  } finally {
+    setUpdatingFixedMenuItem('');
+  }
+};
 
   const handleCateringStatusChange = async (requestId, status) => {
     setUpdatingCateringId(requestId);
@@ -243,6 +331,7 @@ const DailyCurryManagerModal = ({ isOpen, onClose, dailyCurries, onCurriesUpdate
 
     // Load catering enquiries after owner authentication.
     await fetchCateringRequests();
+    await fetchFixedMenuVisibility();
   } catch (error) {
     console.error('PIN verification error:', error);
     setAuthError('Unable to connect to the server.');
@@ -764,6 +853,181 @@ const DailyCurryManagerModal = ({ isOpen, onClose, dailyCurries, onCurriesUpdate
                 )}
               </div>
             </div>
+
+            {/* 3. Fixed Curry Visibility */}
+<div
+  className="active-curries-list-section"
+  style={{
+    marginTop: '1.5rem',
+    borderTop: '1px solid var(--border-subtle)',
+    paddingTop: '1.5rem'
+  }}
+>
+  <div className="list-header-row">
+    <div>
+      <h4>Fixed Curry Visibility</h4>
+      <p
+        className="text-muted text-xs"
+        style={{ marginTop: '0.25rem' }}
+      >
+        Control whether these three regular curries appear on the customer menu.
+      </p>
+    </div>
+  </div>
+
+  <div className="curry-toggle-cards">
+
+    {/* Sambar */}
+    <div className="curry-toggle-row">
+      <div
+        className="curry-info"
+        style={{
+          flexGrow: 1,
+          marginLeft: '0.8rem'
+        }}
+      >
+        <strong className="curry-name">
+          Sambar
+        </strong>
+
+        <span className="text-xs text-muted">
+          Regular Fixed Curry
+        </span>
+      </div>
+
+      <button
+        type="button"
+        onClick={() =>
+          handleFixedMenuVisibilityChange(
+            'sambar',
+            !fixedMenuVisibility.sambar
+          )
+        }
+        disabled={updatingFixedMenuItem === 'sambar'}
+        className={`toggle-status-badge ${
+          fixedMenuVisibility.sambar
+            ? 'badge-active'
+            : 'badge-off'
+        }`}
+      >
+        {updatingFixedMenuItem === 'sambar' ? (
+          <span>Updating...</span>
+        ) : fixedMenuVisibility.sambar ? (
+          <>
+            <Eye size={14} />
+            <span>Live on Menu</span>
+          </>
+        ) : (
+          <>
+            <EyeOff size={14} />
+            <span>Hidden</span>
+          </>
+        )}
+      </button>
+    </div>
+
+    {/* Dal */}
+    <div className="curry-toggle-row">
+      <div
+        className="curry-info"
+        style={{
+          flexGrow: 1,
+          marginLeft: '0.8rem'
+        }}
+      >
+        <strong className="curry-name">
+          Dal
+        </strong>
+
+        <span className="text-xs text-muted">
+          Regular Fixed Curry
+        </span>
+      </div>
+
+      <button
+        type="button"
+        onClick={() =>
+          handleFixedMenuVisibilityChange(
+            'dal',
+            !fixedMenuVisibility.dal
+          )
+        }
+        disabled={updatingFixedMenuItem === 'dal'}
+        className={`toggle-status-badge ${
+          fixedMenuVisibility.dal
+            ? 'badge-active'
+            : 'badge-off'
+        }`}
+      >
+        {updatingFixedMenuItem === 'dal' ? (
+          <span>Updating...</span>
+        ) : fixedMenuVisibility.dal ? (
+          <>
+            <Eye size={14} />
+            <span>Live on Menu</span>
+          </>
+        ) : (
+          <>
+            <EyeOff size={14} />
+            <span>Hidden</span>
+          </>
+        )}
+      </button>
+    </div>
+
+    {/* Default Stuffed Brinjal */}
+    <div className="curry-toggle-row">
+      <div
+        className="curry-info"
+        style={{
+          flexGrow: 1,
+          marginLeft: '0.8rem'
+        }}
+      >
+        <strong className="curry-name">
+          Default Stuffed Brinjal Curry
+        </strong>
+
+        <span className="text-xs text-muted">
+          Default daily curry
+        </span>
+      </div>
+
+      <button
+        type="button"
+        onClick={() =>
+          handleFixedMenuVisibilityChange(
+            'defaultBrinjal',
+            !fixedMenuVisibility.defaultBrinjal
+          )
+        }
+        disabled={
+          updatingFixedMenuItem === 'defaultBrinjal'
+        }
+        className={`toggle-status-badge ${
+          fixedMenuVisibility.defaultBrinjal
+            ? 'badge-active'
+            : 'badge-off'
+        }`}
+      >
+        {updatingFixedMenuItem === 'defaultBrinjal' ? (
+          <span>Updating...</span>
+        ) : fixedMenuVisibility.defaultBrinjal ? (
+          <>
+            <Eye size={14} />
+            <span>Live on Menu</span>
+          </>
+        ) : (
+          <>
+            <EyeOff size={14} />
+            <span>Hidden</span>
+          </>
+        )}
+      </button>
+    </div>
+
+  </div>
+</div>
 
             {/* 3. Catering Enquiries */}
             <div

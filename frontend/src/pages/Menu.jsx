@@ -23,6 +23,11 @@ const Menu = () => {
   const [isOwnerModalOpen, setIsOwnerModalOpen] = useState(false);
   const [dailySpecialsList, setDailySpecialsList] = useState([]);
   const [todayDateStr, setTodayDateStr] = useState('');
+  const [menuVisibility, setMenuVisibility] = useState({
+  sambar: true,
+  dal: true,
+  defaultBrinjal: true
+});
 
   // Fetch live daily specials from backend
   const fetchDailySpecials = async () => {
@@ -39,9 +44,36 @@ const Menu = () => {
       console.warn('Could not fetch daily specials from backend', e);
     }
   };
+  
+  const fetchMenuVisibility = async () => {
+  try {
+    const res = await fetch(
+      `${APP_CONFIG.apiBaseUrl}/api/menu-visibility`
+    );
 
+    if (!res.ok) {
+      return;
+    }
+
+    const json = await res.json();
+
+    if (json.success && json.data) {
+      setMenuVisibility({
+        sambar: json.data.sambar !== false,
+        dal: json.data.dal !== false,
+        defaultBrinjal: json.data.defaultBrinjal !== false
+      });
+    }
+  } catch (error) {
+    console.warn(
+      'Could not fetch fixed curry visibility settings',
+      error
+    );
+  }
+};
   useEffect(() => {
     fetchDailySpecials();
+    fetchMenuVisibility();
   }, []);
 
   // Sync category if URL search param changes
@@ -75,23 +107,54 @@ const Menu = () => {
       };
     });
 
-  // Base static items (3 Biryanis, Meals, Veg Biryani, Sambar, Dal)
-  const baseStaticItems = MENU_ITEMS.filter(item => !item.isDailySpecialItem);
-  const defaultDailyCurry = MENU_ITEMS.find(item => item.isDailySpecialItem);
+  // Base static items
+// Only Sambar and Dal are controlled here.
+const baseStaticItems = MENU_ITEMS
+  .filter(item => !item.isDailySpecialItem)
+  .filter(item => {
+    const itemName = String(item.name || '').toLowerCase();
 
-  // If owner uploaded active daily curries, include all of them!
-  // If none active, fallback to the default Stuffed Brinjal Curry
-  const curriesToDisplay = activeUploadedCurries.length > 0 
-    ? activeUploadedCurries 
-    : (defaultDailyCurry ? [defaultDailyCurry] : []);
+    if (itemName.includes('sambar')) {
+      return menuVisibility.sambar;
+    }
 
-  const combinedMenuItems = [
-    ...baseStaticItems.map(dish => ({
-      ...dish,
-      image: getDishImage(dish.name, dish.isVeg, dish.image)
-    })),
-    ...curriesToDisplay
-  ];
+    if (itemName === 'dal' || itemName.includes('dal')) {
+      return menuVisibility.dal;
+    }
+
+    return true;
+  });
+
+const defaultDailyCurry = MENU_ITEMS.find(
+  item => item.isDailySpecialItem
+);
+
+// Default Stuffed Brinjal Curry is controlled separately.
+const visibleDefaultDailyCurry =
+  menuVisibility.defaultBrinjal
+    ? defaultDailyCurry
+    : null;
+
+// If owner uploaded active daily curries, include all of them.
+// Otherwise show the default Stuffed Brinjal only when enabled.
+const curriesToDisplay =
+  activeUploadedCurries.length > 0
+    ? activeUploadedCurries
+    : (visibleDefaultDailyCurry
+        ? [visibleDefaultDailyCurry]
+        : []);
+
+const combinedMenuItems = [
+  ...baseStaticItems.map(dish => ({
+    ...dish,
+    image: getDishImage(
+      dish.name,
+      dish.isVeg,
+      dish.image
+    )
+  })),
+  ...curriesToDisplay
+];
 
   const categories = ['All', 'Non-Veg', 'Veg', 'Curries'];
 
